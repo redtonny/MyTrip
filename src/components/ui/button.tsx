@@ -2,38 +2,57 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 
 import { AppText } from '@/components/ui/app-text';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { radius, spacing } from '@/theme/tokens';
+import { radius, sizes, spacing, type ThemeColors } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+type Size = 'sm' | 'md';
 
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: Variant;
+  size?: Size;
   icon?: IconName;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon, disabled, style }: Props) {
+function variantColors(colors: ThemeColors, variant: Variant) {
+  switch (variant) {
+    case 'primary':
+      return { background: colors.accent, pressed: colors.accentPressed, foreground: colors.onAccent };
+    case 'secondary':
+      return { background: colors.surfaceMuted, pressed: colors.border, foreground: colors.text };
+    case 'ghost':
+      return { background: 'transparent', pressed: colors.accentSoft, foreground: colors.accent };
+    case 'destructive':
+      return { background: colors.dangerSoft, pressed: colors.border, foreground: colors.danger };
+  }
+}
+
+export function Button({ label, onPress, variant = 'primary', size = 'md', icon, disabled, style }: Props) {
   const colors = useTheme();
-  const isPrimary = variant === 'primary';
-  const foreground = isPrimary ? colors.onAccent : colors.text;
+  const tone = variantColors(colors, variant);
+  const isSmall = size === 'sm';
 
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      android_ripple={{ color: tone.pressed }}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: isPrimary ? colors.accent : colors.surfaceMuted },
-        { opacity: disabled ? 0.4 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        isSmall ? styles.small : styles.medium,
+        { backgroundColor: pressed ? tone.pressed : tone.background, opacity: disabled ? 0.45 : 1 },
         style,
       ]}>
       <View style={styles.content}>
-        {icon && <Icon name={icon} size={18} color={foreground} />}
-        <AppText variant="headline" style={{ color: foreground }}>
+        {icon && <Icon name={icon} size={isSmall ? 15 : 18} color={tone.foreground} />}
+        <AppText variant={isSmall ? 'callout' : 'headline'} style={{ color: tone.foreground }}>
           {label}
         </AppText>
       </View>
@@ -43,11 +62,20 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, st
 
 const styles = StyleSheet.create({
   base: {
-    height: 54,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.xl,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    borderCurve: 'continuous',
+  },
+  medium: {
+    minHeight: sizes.buttonMd,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.xl,
+  },
+  small: {
+    minHeight: sizes.buttonSm,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
   },
   content: {
     flexDirection: 'row',

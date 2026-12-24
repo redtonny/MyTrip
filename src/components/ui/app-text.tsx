@@ -1,6 +1,6 @@
 import { Text, type TextProps } from 'react-native';
 
-import { typography, type TypographyVariant } from '@/theme/tokens';
+import { onCover, typography, type TypographyVariant } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'inverse' | 'danger';
@@ -18,7 +18,7 @@ export function AppText({ variant = 'body', tone = 'primary', style, ...rest }: 
     secondary: colors.textSecondary,
     tertiary: colors.textTertiary,
     accent: colors.accent,
-    inverse: '#FFFFFF',
+    inverse: onCover.text,
     danger: colors.danger,
   }[tone];
 

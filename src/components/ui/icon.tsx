@@ -14,6 +14,9 @@ const ICONS = {
   plane: { ios: 'airplane.departure', android: 'flight_takeoff' },
   trash: { ios: 'trash', android: 'delete' },
   done: { ios: 'checkmark.circle', android: 'event_available' },
+  globe: { ios: 'globe.europe.africa', android: 'public' },
+  landing: { ios: 'airplane.arrival', android: 'flight_land' },
+  note: { ios: 'note.text', android: 'notes' },
 } satisfies Record<string, { ios: SFSymbol; android: AndroidSymbol }>;
 
 export type IconName = keyof typeof ICONS;

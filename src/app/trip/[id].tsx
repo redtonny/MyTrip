@@ -1,20 +1,25 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActivityRow } from '@/components/trips/activity-row';
 import { EmptyState } from '@/components/trips/empty-state';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { GroupedSection } from '@/components/ui/grouped-section';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { SectionHeader } from '@/components/ui/section-header';
 import { useTrip, useTrips } from '@/context/trips-context';
-import { radius, spacing } from '@/theme/tokens';
+import { onCover, radius, shadows, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { coverGradient } from '@/utils/color';
 import { confirmAction } from '@/utils/confirm';
 import { countdownLabel, durationLabel, formatDateRange, formatDayLabel, listDays } from '@/utils/dates';
+import { tapFeedback } from '@/utils/haptics';
 
 export default function TripDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,9 +31,15 @@ export default function TripDetailsScreen() {
 
   if (!trip) {
     return (
-      <View style={[styles.missing, { paddingTop: insets.top + 80 }]}>
+      <View style={[styles.missing, { backgroundColor: colors.background }]}>
         <Stack.Screen options={{ headerTintColor: colors.text }} />
-        <EmptyState icon="location" title="Voyage introuvable" message="Ce voyage a peut-être été supprimé." />
+        <EmptyState
+          appearance="plain"
+          icon="location"
+          title="Voyage introuvable"
+          message="Ce voyage a peut-être été supprimé."
+          action={<Button label="Retour à l’accueil" variant="secondary" onPress={() => router.back()} />}
+        />
       </View>
     );
   }
@@ -36,6 +47,7 @@ export default function TripDetailsScreen() {
   const days = listDays(trip.startDate, trip.endDate);
   const doneCount = trip.activities.filter((a) => a.done).length;
   const total = trip.activities.length;
+  const remaining = total - doneCount;
 
   const addActivity = (day?: string) =>
     router.push({ pathname: '/trip/[id]/activity', params: day ? { id: trip.id, day } : { id: trip.id } });
@@ -43,7 +55,7 @@ export default function TripDetailsScreen() {
   const handleDeleteTrip = () =>
     confirmAction(
       'Supprimer ce voyage ?',
-      `${trip.destination} et ses activités seront définitivement supprimés.`,
+      `${trip.destination} et ses ${total} activité${total > 1 ? 's' : ''} seront définitivement supprimés.`,
       'Supprimer',
       () => {
         router.back();
@@ -54,62 +66,74 @@ export default function TripDetailsScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }}>
+      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.huge }}>
+      <StatusBar style="light" />
       <Stack.Screen
         options={{
           headerRight: () => (
-            <IconButton
-              icon="trash"
-              label="Supprimer le voyage"
-              onPress={handleDeleteTrip}
-              color="#FFFFFF"
-              background="rgba(255,255,255,0.2)"
-            />
+            <IconButton icon="trash" label="Supprimer le voyage" onPress={handleDeleteTrip} color={onCover.text} background={onCover.chip} />
           ),
         }}
       />
 
-      {/* En-tête coloré */}
-      <View style={[styles.hero, { backgroundColor: trip.color, paddingTop: insets.top + 64 }]}>
+      {/* Couverture */}
+      <LinearGradient
+        colors={coverGradient(trip.color)}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.hero, { paddingTop: insets.top + spacing.huge + spacing.lg }]}>
         <View style={[styles.circle, styles.circleLarge]} />
         <View style={[styles.circle, styles.circleSmall]} />
-        <View style={styles.pill}>
-          <AppText variant="caption" tone="inverse">
+        <View style={[styles.chip, { backgroundColor: onCover.chip }]}>
+          <AppText variant="caption" style={{ color: onCover.text }}>
             {countdownLabel(trip.startDate, trip.endDate)}
           </AppText>
         </View>
-        <AppText variant="display" tone="inverse">
+        <AppText variant="display" style={{ color: onCover.text }} accessibilityRole="header">
           {trip.destination}
         </AppText>
-        {trip.country ? (
+        <View style={styles.heroMeta}>
+          {trip.country ? (
+            <View style={styles.inline}>
+              <Icon name="location" size={15} color={onCover.textMuted} />
+              <AppText variant="callout" style={{ color: onCover.textMuted }}>
+                {trip.country}
+              </AppText>
+            </View>
+          ) : null}
           <View style={styles.inline}>
-            <Icon name="location" size={15} color="rgba(255,255,255,0.85)" />
-            <AppText variant="callout" tone="inverse" style={styles.soft}>
-              {trip.country}
+            <Icon name="calendar" size={15} color={onCover.textMuted} />
+            <AppText variant="callout" style={{ color: onCover.textMuted }}>
+              {formatDateRange(trip.startDate, trip.endDate)}
             </AppText>
           </View>
-        ) : null}
-        <View style={styles.inline}>
-          <Icon name="calendar" size={15} color="rgba(255,255,255,0.85)" />
-          <AppText variant="callout" tone="inverse" style={styles.soft}>
-            {formatDateRange(trip.startDate, trip.endDate)}
-          </AppText>
         </View>
-      </View>
+      </LinearGradient>
 
       <View style={styles.body}>
         {/* Chiffres clés */}
-        <View style={styles.stats}>
+        <View style={[styles.stats, { backgroundColor: colors.surface }]}>
           <Stat label="Durée" value={durationLabel(trip.startDate, trip.endDate)} />
+          <View style={[styles.statDivider, { backgroundColor: colors.separator }]} />
           <Stat label="Activités" value={String(total)} />
-          <Stat label="Réalisées" value={String(doneCount)} />
+          <View style={[styles.statDivider, { backgroundColor: colors.separator }]} />
+          <Stat label="À faire" value={String(remaining)} />
         </View>
 
         {/* Activités */}
         <View style={styles.section}>
           <SectionHeader
-            title="Activités"
-            subtitle={total ? `${doneCount} sur ${total} réalisée${doneCount > 1 ? 's' : ''}` : 'Rien de prévu pour l’instant'}
+            title="Programme"
+            subtitle={
+              total
+                ? doneCount === total
+                  ? 'Tout est réalisé, bravo !'
+                  : `${doneCount} sur ${total} réalisée${doneCount > 1 ? 's' : ''}`
+                : 'Rien de prévu pour l’instant'
+            }
+            action={
+              total > 0 ? <Button label="Ajouter" icon="add" size="sm" variant="ghost" onPress={() => addActivity()} /> : undefined
+            }
           />
           {total > 0 && <ProgressBar progress={doneCount / total} color={colors.success} trackColor={colors.surfaceMuted} />}
 
@@ -117,48 +141,67 @@ export default function TripDetailsScreen() {
             <EmptyState
               icon="done"
               title="Programme vide"
-              message="Ajoutez visites, restaurants et excursions jour par jour."
-              action={<Button label="Ajouter une activité" icon="add" onPress={() => addActivity()} style={styles.stretch} />}
+              message="Ajoutez visites, restaurants et excursions, jour par jour."
+              action={<Button label="Ajouter une activité" icon="add" onPress={() => addActivity()} />}
             />
           ) : (
-            <>
-              {days.map((day, index) => {
-                const items = trip.activities.filter((a) => a.date === day);
-                return (
-                  <View key={day} style={styles.day}>
-                    <View style={styles.dayHeader}>
-                      <View style={[styles.dayBadge, { backgroundColor: colors.accentSoft }]}>
-                        <AppText variant="caption" tone="accent">
-                          Jour {index + 1}
-                        </AppText>
-                      </View>
-                      <AppText variant="callout" tone="secondary">
-                        {formatDayLabel(day)}
+            days.map((day, index) => {
+              const items = trip.activities.filter((a) => a.date === day);
+              return (
+                <View key={day} style={styles.day}>
+                  <View style={styles.dayHeader}>
+                    <View style={[styles.dayBadge, { backgroundColor: colors.accentSoft }]}>
+                      <AppText variant="caption" tone="accent">
+                        Jour {index + 1}
                       </AppText>
                     </View>
-                    {items.length === 0 ? (
-                      <AppText variant="caption" tone="tertiary" style={styles.nothing}>
-                        Rien de prévu
+                    <AppText variant="callout" tone="secondary" style={styles.dayLabel}>
+                      {formatDayLabel(day)}
+                    </AppText>
+                    {items.length > 0 && (
+                      <AppText variant="caption" tone="tertiary">
+                        {items.filter((a) => a.done).length}/{items.length}
                       </AppText>
-                    ) : (
-                      items.map((activity) => (
+                    )}
+                  </View>
+
+                  {items.length === 0 ? (
+                    <Pressable
+                      onPress={() => addActivity(day)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Ajouter une activité le ${formatDayLabel(day)}`}
+                      android_ripple={{ color: colors.accentSoft }}
+                      style={({ pressed }) => [
+                        styles.emptyDay,
+                        { borderColor: colors.border, backgroundColor: pressed ? colors.accentSoft : 'transparent' },
+                      ]}>
+                      <Icon name="add" size={14} color={colors.textTertiary} />
+                      <AppText variant="caption" tone="tertiary">
+                        Rien de prévu · ajouter une activité
+                      </AppText>
+                    </Pressable>
+                  ) : (
+                    <GroupedSection>
+                      {items.map((activity) => (
                         <ActivityRow
                           key={activity.id}
                           activity={activity}
-                          onToggle={() => toggleActivity(trip.id, activity.id)}
+                          onToggle={() => {
+                            tapFeedback();
+                            toggleActivity(trip.id, activity.id);
+                          }}
                           onDelete={() =>
                             confirmAction('Supprimer cette activité ?', activity.title, 'Supprimer', () =>
                               deleteActivity(trip.id, activity.id),
                             )
                           }
                         />
-                      ))
-                    )}
-                  </View>
-                );
-              })}
-              <Button label="Ajouter une activité" icon="add" variant="secondary" onPress={() => addActivity()} />
-            </>
+                      ))}
+                    </GroupedSection>
+                  )}
+                </View>
+              );
+            })
           )}
         </View>
       </View>
@@ -167,10 +210,11 @@ export default function TripDetailsScreen() {
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
-  const colors = useTheme();
   return (
-    <View style={[styles.stat, { backgroundColor: colors.surface }]}>
-      <AppText variant="title">{value}</AppText>
+    <View style={styles.stat}>
+      <AppText variant="subtitle" style={styles.numeric}>
+        {value}
+      </AppText>
       <AppText variant="caption" tone="secondary">
         {label}
       </AppText>
@@ -181,11 +225,12 @@ function Stat({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   missing: {
     flex: 1,
-    paddingHorizontal: spacing.xl,
+    justifyContent: 'center',
+    padding: spacing.xl,
   },
   hero: {
     paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xxxl + spacing.lg,
+    paddingBottom: spacing.huge + spacing.lg,
     gap: spacing.sm,
     overflow: 'hidden',
     borderBottomLeftRadius: radius.xl,
@@ -194,52 +239,62 @@ const styles = StyleSheet.create({
   circle: {
     position: 'absolute',
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: onCover.decoration,
   },
   circleLarge: {
-    width: 300,
-    height: 300,
-    top: -100,
-    right: -110,
+    width: 320,
+    height: 320,
+    top: -110,
+    right: -120,
   },
   circleSmall: {
-    width: 160,
-    height: 160,
-    bottom: -70,
-    left: -40,
+    width: 170,
+    height: 170,
+    bottom: -80,
+    left: -50,
   },
-  pill: {
+  chip: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255,255,255,0.2)',
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     marginBottom: spacing.xs,
+  },
+  heroMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.lg,
+    rowGap: spacing.xs,
   },
   inline: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
   },
-  soft: {
-    opacity: 0.9,
-  },
   body: {
     paddingHorizontal: spacing.xl,
-    marginTop: -spacing.xxl,
+    marginTop: -spacing.xxxl,
     gap: spacing.xxl,
   },
   stats: {
     flexDirection: 'row',
-    gap: spacing.md,
+    alignItems: 'center',
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    paddingVertical: spacing.lg,
+    boxShadow: shadows.raised,
   },
   stat: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: spacing.lg,
-    borderRadius: radius.lg,
-    gap: 2,
-    boxShadow: '0 6px 18px rgba(0, 0, 0, 0.08)',
+    gap: spacing.xxs,
+  },
+  statDivider: {
+    width: StyleSheet.hairlineWidth,
+    alignSelf: 'stretch',
+  },
+  numeric: {
+    fontVariant: ['tabular-nums'],
   },
   section: {
     gap: spacing.lg,
@@ -252,16 +307,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
+  dayLabel: {
+    flex: 1,
+  },
   dayBadge: {
     borderRadius: radius.pill,
     paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 3,
+    paddingVertical: spacing.xxs + 1,
   },
-  nothing: {
-    paddingLeft: spacing.xs,
-  },
-  stretch: {
-    alignSelf: 'stretch',
-    marginTop: spacing.md,
+  emptyDay: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    overflow: 'hidden',
   },
 });

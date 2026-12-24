@@ -1,10 +1,12 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { radius, spacing } from '@/theme/tokens';
-import { countdownLabel, durationLabel, formatDateRange } from '@/utils/dates';
+import { onCover, radius, shadows, spacing } from '@/theme/tokens';
+import { coverGradient } from '@/utils/color';
+import { countdownLabel, daysBetween, formatDateRange } from '@/utils/dates';
 
 type Props = {
   destination: string;
@@ -17,7 +19,7 @@ type Props = {
   overline?: string;
 };
 
-/** Grande carte colorée du prochain voyage (aussi utilisée comme aperçu à la création). */
+/** Grande carte « couverture » du prochain voyage (aussi utilisée comme aperçu à la création). */
 export function FeaturedTripCard({
   destination,
   country,
@@ -28,98 +30,122 @@ export function FeaturedTripCard({
   doneCount,
   overline = 'Prochain départ',
 }: Props) {
+  const days = daysBetween(startDate, endDate) + 1;
+  const nights = Math.max(days - 1, 0);
+
   return (
-    <View style={[styles.card, { backgroundColor: color }]}>
-      {/* Formes décoratives */}
-      <View style={[styles.circle, styles.circleLarge]} />
-      <View style={[styles.circle, styles.circleSmall]} />
-
-      <View style={styles.topRow}>
-        <AppText variant="overline" tone="inverse" style={styles.overline}>
-          {overline}
-        </AppText>
-        <View style={styles.pill}>
-          <AppText variant="caption" tone="inverse">
-            {countdownLabel(startDate, endDate)}
-          </AppText>
+    <View style={styles.shadow}>
+      <LinearGradient colors={coverGradient(color)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+        {/* Décor : cercles et grand avion en filigrane */}
+        <View style={[styles.circle, styles.circleLarge]} />
+        <View style={[styles.circle, styles.circleSmall]} />
+        <View style={styles.watermark} pointerEvents="none">
+          <Icon name="plane" size={120} color={onCover.decoration} />
         </View>
-      </View>
 
-      <View style={styles.titleBlock}>
-        <AppText variant="display" tone="inverse" numberOfLines={2}>
-          {destination || 'Votre destination'}
-        </AppText>
-        {country ? (
-          <View style={styles.inline}>
-            <Icon name="location" size={14} color="rgba(255,255,255,0.85)" />
-            <AppText variant="callout" tone="inverse" style={styles.soft}>
-              {country}
+        <View style={styles.topRow}>
+          <AppText variant="overline" style={{ color: onCover.textMuted }}>
+            {overline}
+          </AppText>
+          <View style={[styles.chip, { backgroundColor: onCover.chip }]}>
+            <AppText variant="caption" style={{ color: onCover.text }}>
+              {countdownLabel(startDate, endDate)}
             </AppText>
           </View>
-        ) : null}
-      </View>
+        </View>
 
-      <View style={styles.footer}>
-        <View style={styles.inline}>
-          <Icon name="calendar" size={14} color="rgba(255,255,255,0.85)" />
-          <AppText variant="callout" tone="inverse" style={styles.soft}>
-            {formatDateRange(startDate, endDate)} · {durationLabel(startDate, endDate)}
+        <View style={styles.titleBlock}>
+          <AppText variant="display" style={{ color: onCover.text }} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {destination || 'Votre destination'}
           </AppText>
+          <View style={styles.inline}>
+            <Icon name="location" size={14} color={onCover.textMuted} />
+            <AppText variant="callout" style={{ color: onCover.textMuted }} numberOfLines={1}>
+              {country || 'Pays'}
+            </AppText>
+          </View>
         </View>
-        <View style={styles.progress}>
-          <ProgressBar
-            progress={activityCount ? doneCount / activityCount : 0}
-            color="#FFFFFF"
-            trackColor="rgba(255,255,255,0.25)"
-          />
-          <AppText variant="caption" tone="inverse" style={styles.soft}>
-            {activityCount === 0
-              ? 'Aucune activité prévue'
-              : `${doneCount} sur ${activityCount} activité${activityCount > 1 ? 's' : ''} réalisée${doneCount > 1 ? 's' : ''}`}
-          </AppText>
+
+        {/* Panneau d'infos */}
+        <View style={[styles.panel, { backgroundColor: onCover.panel }]}>
+          <View style={styles.panelRow}>
+            <Info label="Dates" value={formatDateRange(startDate, endDate)} grow />
+            <View style={[styles.divider, { backgroundColor: onCover.track }]} />
+            <Info label="Durée" value={`${days} j · ${nights} nuit${nights > 1 ? 's' : ''}`} />
+          </View>
+          <View style={styles.progress}>
+            <ProgressBar
+              progress={activityCount ? doneCount / activityCount : 0}
+              color={onCover.text}
+              trackColor={onCover.track}
+            />
+            <AppText variant="caption" style={{ color: onCover.textMuted }}>
+              {activityCount === 0
+                ? 'Aucune activité prévue pour l’instant'
+                : `${doneCount} sur ${activityCount} activité${activityCount > 1 ? 's' : ''} réalisée${doneCount > 1 ? 's' : ''}`}
+            </AppText>
+          </View>
         </View>
-      </View>
+      </LinearGradient>
+    </View>
+  );
+}
+
+function Info({ label, value, grow }: { label: string; value: string; grow?: boolean }) {
+  return (
+    <View style={[styles.info, grow && styles.grow]}>
+      <AppText variant="overline" style={{ color: onCover.textMuted }}>
+        {label}
+      </AppText>
+      <AppText variant="callout" style={{ color: onCover.text }} numberOfLines={1}>
+        {value}
+      </AppText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  shadow: {
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    boxShadow: shadows.cover,
+  },
   card: {
     borderRadius: radius.xl,
-    padding: spacing.xxl,
-    minHeight: 260,
+    borderCurve: 'continuous',
+    padding: spacing.xl,
+    gap: spacing.xxl,
     overflow: 'hidden',
-    justifyContent: 'space-between',
-    gap: spacing.xl,
-    boxShadow: '0 12px 28px rgba(0, 0, 0, 0.18)',
   },
   circle: {
     position: 'absolute',
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: onCover.decoration,
   },
   circleLarge: {
-    width: 260,
-    height: 260,
-    top: -90,
-    right: -80,
+    width: 280,
+    height: 280,
+    top: -110,
+    right: -90,
   },
   circleSmall: {
-    width: 140,
-    height: 140,
-    bottom: -50,
-    right: 40,
+    width: 150,
+    height: 150,
+    bottom: -60,
+    left: -50,
+  },
+  watermark: {
+    position: 'absolute',
+    top: spacing.xxxl,
+    right: -spacing.lg,
+    transform: [{ rotate: '-12deg' }],
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  overline: {
-    opacity: 0.85,
-  },
-  pill: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
+  chip: {
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
@@ -132,11 +158,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs + 2,
   },
-  soft: {
-    opacity: 0.9,
+  panel: {
+    borderRadius: radius.lg,
+    borderCurve: 'continuous',
+    padding: spacing.lg,
+    gap: spacing.lg,
   },
-  footer: {
-    gap: spacing.md,
+  panelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+  },
+  divider: {
+    width: StyleSheet.hairlineWidth * 2,
+    alignSelf: 'stretch',
+  },
+  info: {
+    gap: spacing.xxs,
+  },
+  grow: {
+    flex: 1,
   },
   progress: {
     gap: spacing.sm,

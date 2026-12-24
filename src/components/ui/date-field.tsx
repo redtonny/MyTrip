@@ -1,25 +1,24 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { radius, spacing } from '@/theme/tokens';
+import { dateFieldStyles as styles, type DateFieldProps } from '@/components/ui/date-field-shared';
+import { Icon } from '@/components/ui/icon';
 import { useTheme } from '@/theme/use-theme';
 import { parseISODate, toISODate } from '@/utils/dates';
 
-export type DateFieldProps = {
-  label: string;
-  value: string;
-  onChange: (iso: string) => void;
-  minimumDate?: string;
-};
+export type { DateFieldProps };
 
-/** Version iOS : le sélecteur compact natif d'Apple. */
-export function DateField({ label, value, onChange, minimumDate }: DateFieldProps) {
+/** Version iOS : une ligne avec le sélecteur compact natif d'Apple (à placer dans un GroupedSection). */
+export function DateField({ label, value, onChange, minimumDate, icon = 'calendar' }: DateFieldProps) {
   const colors = useTheme();
 
   return (
-    <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <AppText variant="callout">{label}</AppText>
+    <View style={styles.row}>
+      <View style={styles.label}>
+        <Icon name={icon} size={18} color={colors.textTertiary} />
+        <AppText variant="callout">{label}</AppText>
+      </View>
       <DateTimePicker
         value={parseISODate(value)}
         mode="date"
@@ -32,15 +31,3 @@ export function DateField({ label, value, onChange, minimumDate }: DateFieldProp
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 56,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-});

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Icon, type IconName } from '@/components/ui/icon';
-import { radius } from '@/theme/tokens';
+import { onCover, radius, sizes } from '@/theme/tokens';
 
 type Props = {
   icon: IconName;
@@ -11,7 +11,7 @@ type Props = {
   background: string;
 };
 
-/** Bouton rond avec une seule icône (retour, supprimer…). */
+/** Bouton rond avec une seule icône (ajouter, supprimer…). */
 export function IconButton({ icon, label, onPress, color, background }: Props) {
   return (
     <Pressable
@@ -19,7 +19,8 @@ export function IconButton({ icon, label, onPress, color, background }: Props) {
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.base, { backgroundColor: background, opacity: pressed ? 0.7 : 1 }]}>
+      android_ripple={{ color: onCover.track, borderless: true }}
+      style={({ pressed }) => [styles.base, { backgroundColor: background, opacity: pressed ? 0.75 : 1 }]}>
       <Icon name={icon} size={18} color={color} />
     </Pressable>
   );
@@ -27,8 +28,8 @@ export function IconButton({ icon, label, onPress, color, background }: Props) {
 
 const styles = StyleSheet.create({
   base: {
-    width: 40,
-    height: 40,
+    width: sizes.iconButton,
+    height: sizes.iconButton,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

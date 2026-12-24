@@ -2,6 +2,7 @@ import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 
 import { TripsProvider } from '@/context/trips-context';
+import { onCover } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export default function RootLayout() {
@@ -23,7 +24,7 @@ export default function RootLayout() {
         <Stack.Screen name="trip/new" options={{ presentation: 'modal', title: 'Nouveau voyage' }} />
         <Stack.Screen
           name="trip/[id]"
-          options={{ headerTransparent: true, title: '', headerTintColor: '#FFFFFF' }}
+          options={{ headerTransparent: true, title: '', headerTintColor: onCover.text }}
         />
         <Stack.Screen name="trip/[id]/activity" options={{ presentation: 'modal', title: 'Nouvelle activité' }} />
       </Stack>

@@ -6,6 +6,7 @@
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const MONTHS_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const WEEKDAYS_SHORT = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -62,6 +63,18 @@ export function formatDateRange(start: string, end: string): string {
 export function formatDayLabel(iso: string): string {
   const d = parseISODate(iso);
   return `${WEEKDAYS_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** « mardi 24 décembre » */
+export function formatFullDay(iso: string): string {
+  const d = parseISODate(iso);
+  return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** Morceaux d'une date pour une pastille de calendrier : « lun. », « 12 », « mars ». */
+export function dayParts(iso: string): { weekday: string; day: string; month: string } {
+  const d = parseISODate(iso);
+  return { weekday: WEEKDAYS_SHORT[d.getDay()], day: String(d.getDate()), month: MONTHS_SHORT[d.getMonth()] };
 }
 
 /** « 12 mars 2027 » */

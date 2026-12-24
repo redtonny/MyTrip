@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Icon } from '@/components/ui/icon';
-import { radius, spacing } from '@/theme/tokens';
+import { radius, sizes, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { Activity } from '@/types/trip';
 
@@ -12,36 +12,35 @@ type Props = {
   onDelete: () => void;
 };
 
-/** Une activité : toucher pour la marquer réalisée, corbeille pour la supprimer. */
+/** Une ligne d'activité (dans un GroupedSection) : toucher pour la cocher, corbeille pour la supprimer. */
 export function ActivityRow({ activity, onToggle, onDelete }: Props) {
   const colors = useTheme();
   const { done } = activity;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <View style={styles.row}>
       <Pressable
         onPress={onToggle}
         style={styles.main}
+        android_ripple={{ color: colors.surfaceMuted }}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: done }}
-        accessibilityLabel={activity.title}>
+        accessibilityLabel={activity.title}
+        accessibilityHint={done ? 'Marquer comme à faire' : 'Marquer comme réalisée'}>
         <View
           style={[
             styles.check,
-            { borderColor: done ? colors.success : colors.border },
+            { borderColor: done ? colors.success : colors.textTertiary },
             done && { backgroundColor: colors.success },
           ]}>
-          {done && <Icon name="check" size={13} color="#FFFFFF" />}
+          {done && <Icon name="check" size={13} color={colors.onAccent} />}
         </View>
         <View style={styles.text}>
-          <AppText
-            variant="callout"
-            tone={done ? 'tertiary' : 'primary'}
-            style={done && styles.strike}>
+          <AppText variant="callout" tone={done ? 'tertiary' : 'primary'} style={done && styles.strike}>
             {activity.title}
           </AppText>
           {activity.note ? (
-            <AppText variant="caption" tone="secondary">
+            <AppText variant="caption" tone="secondary" numberOfLines={2}>
               {activity.note}
             </AppText>
           ) : null}
@@ -50,10 +49,11 @@ export function ActivityRow({ activity, onToggle, onDelete }: Props) {
 
       <Pressable
         onPress={onDelete}
-        hitSlop={10}
+        hitSlop={6}
         accessibilityRole="button"
         accessibilityLabel={`Supprimer ${activity.title}`}
-        style={({ pressed }) => [styles.delete, { opacity: pressed ? 0.5 : 1 }]}>
+        android_ripple={{ color: colors.dangerSoft, borderless: true }}
+        style={({ pressed }) => [styles.delete, pressed && { backgroundColor: colors.dangerSoft }]}>
         <Icon name="trash" size={16} color={colors.textTertiary} />
       </Pressable>
     </View>
@@ -61,11 +61,9 @@ export function ActivityRow({ activity, onToggle, onDelete }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.md,
-    paddingLeft: spacing.lg,
     paddingRight: spacing.sm,
   },
   main: {
@@ -73,7 +71,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    paddingLeft: spacing.lg,
     paddingVertical: spacing.md + 2,
+    minHeight: sizes.control,
   },
   check: {
     width: 24,
@@ -85,12 +85,16 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   strike: {
     textDecorationLine: 'line-through',
   },
   delete: {
-    padding: spacing.sm,
+    width: sizes.iconButton,
+    height: sizes.iconButton,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -11,23 +11,34 @@ type Props = {
   title: string;
   message: string;
   action?: ReactNode;
+  /** `card` : encadré (dans une liste). `plain` : sans cadre (écran entier). */
+  appearance?: 'card' | 'plain';
 };
 
-export function EmptyState({ icon, title, message, action }: Props) {
+/** État vide : une icône dans des cercles concentriques, un titre, une phrase et une action. */
+export function EmptyState({ icon, title, message, action, appearance = 'card' }: Props) {
   const colors = useTheme();
 
   return (
-    <View style={[styles.box, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <View style={[styles.iconWrap, { backgroundColor: colors.accentSoft }]}>
-        <Icon name={icon} size={26} color={colors.accent} />
+    <View
+      style={[
+        styles.box,
+        appearance === 'card' && [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }],
+      ]}>
+      <View style={[styles.ringOuter, { backgroundColor: colors.accentSoft }]}>
+        <View style={[styles.ringInner, { backgroundColor: colors.surface }]}>
+          <Icon name={icon} size={26} color={colors.accent} />
+        </View>
       </View>
-      <AppText variant="headline" style={styles.center}>
-        {title}
-      </AppText>
-      <AppText variant="callout" tone="secondary" style={styles.center}>
-        {message}
-      </AppText>
-      {action}
+      <View style={styles.text}>
+        <AppText variant="subtitle" style={styles.center}>
+          {title}
+        </AppText>
+        <AppText variant="body" tone="secondary" style={styles.center}>
+          {message}
+        </AppText>
+      </View>
+      {action && <View style={styles.action}>{action}</View>}
     </View>
   );
 }
@@ -35,21 +46,39 @@ export function EmptyState({ icon, title, message, action }: Props) {
 const styles = StyleSheet.create({
   box: {
     alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.xxl,
-    borderRadius: radius.lg,
-    borderWidth: 1,
+    gap: spacing.lg,
+    paddingVertical: spacing.xxxl,
+    paddingHorizontal: spacing.xxl,
+  },
+  card: {
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
+    borderWidth: 1.5,
     borderStyle: 'dashed',
   },
-  iconWrap: {
+  ringOuter: {
+    width: 88,
+    height: 88,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ringInner: {
     width: 56,
     height: 56,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
+  },
+  text: {
+    gap: spacing.sm,
+    maxWidth: 300,
   },
   center: {
     textAlign: 'center',
+  },
+  action: {
+    alignSelf: 'stretch',
+    marginTop: spacing.xs,
   },
 });
