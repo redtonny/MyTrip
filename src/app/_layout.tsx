@@ -1,18 +1,32 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack } from 'expo-router/stack';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { TripsProvider } from '@/context/trips-context';
+import { useTheme } from '@/theme/use-theme';
 
-SplashScreen.preventAutoHideAsync();
+export default function RootLayout() {
+  const colors = useTheme();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <TripsProvider>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.text,
+          headerTitleStyle: { fontWeight: '600' },
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: 'minimal',
+          contentStyle: { backgroundColor: colors.background },
+        }}>
+        <Stack.Screen name="index" options={{ headerShown: false, title: 'Accueil' }} />
+        <Stack.Screen name="trip/new" options={{ presentation: 'modal', title: 'Nouveau voyage' }} />
+        <Stack.Screen
+          name="trip/[id]"
+          options={{ headerTransparent: true, title: '', headerTintColor: '#FFFFFF' }}
+        />
+        <Stack.Screen name="trip/[id]/activity" options={{ presentation: 'modal', title: 'Nouvelle activité' }} />
+      </Stack>
+    </TripsProvider>
   );
 }

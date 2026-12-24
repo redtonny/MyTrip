@@ -1,98 +1,125 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { EmptyState } from '@/components/trips/empty-state';
+import { FeaturedTripCard } from '@/components/trips/featured-trip-card';
+import { TripRow } from '@/components/trips/trip-row';
+import { AppText } from '@/components/ui/app-text';
+import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { SectionHeader } from '@/components/ui/section-header';
+import { useTrips } from '@/context/trips-context';
+import { spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+import type { Trip } from '@/types/trip';
+import { tripStatus } from '@/utils/dates';
 
 export default function HomeScreen() {
+  const colors = useTheme();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { trips } = useTrips();
+
+  const byStartDate = (a: Trip, b: Trip) => a.startDate.localeCompare(b.startDate);
+  const upcoming = trips.filter((t) => tripStatus(t.startDate, t.endDate) !== 'past').sort(byStartDate);
+  const past = trips.filter((t) => tripStatus(t.startDate, t.endDate) === 'past').sort((a, b) => byStartDate(b, a));
+  const [featured, ...others] = upcoming;
+
+  const openTrip = (id: string) => router.push({ pathname: '/trip/[id]', params: { id } });
+  const createTrip = () => router.push('/trip/new');
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xxxl }]}>
+      <View style={styles.header}>
+        <View style={styles.headerText}>
+          <AppText variant="overline" tone="accent">
+            PocketTrip
+          </AppText>
+          <AppText variant="display">Où partons-nous ?</AppText>
+        </View>
+        <IconButton icon="add" label="Nouveau voyage" onPress={createTrip} color={colors.onAccent} background={colors.accent} />
+      </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+      {featured ? (
+        <Pressable
+          onPress={() => openTrip(featured.id)}
+          accessibilityRole="button"
+          accessibilityLabel={`Ouvrir le voyage à ${featured.destination}`}
+          style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <FeaturedTripCard
+            destination={featured.destination}
+            country={featured.country}
+            startDate={featured.startDate}
+            endDate={featured.endDate}
+            color={featured.color}
+            activityCount={featured.activities.length}
+            doneCount={featured.activities.filter((a) => a.done).length}
+            overline={tripStatus(featured.startDate, featured.endDate) === 'ongoing' ? 'Voyage en cours' : 'Prochain départ'}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        </Pressable>
+      ) : (
+        <EmptyState
+          icon="plane"
+          title="Aucun voyage prévu"
+          message="Planifiez votre prochaine escapade : destination, dates et activités."
+          action={<Button label="Créer un voyage" icon="add" onPress={createTrip} style={styles.emptyButton} />}
+        />
+      )}
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      {others.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader
+            title="À venir"
+            subtitle={`${others.length} autre${others.length > 1 ? 's' : ''} voyage${others.length > 1 ? 's' : ''}`}
+          />
+          <View style={styles.list}>
+            {others.map((trip) => (
+              <TripRow key={trip.id} trip={trip} onPress={() => openTrip(trip.id)} />
+            ))}
+          </View>
+        </View>
+      )}
+
+      {past.length > 0 && (
+        <View style={styles.section}>
+          <SectionHeader title="Souvenirs" subtitle="Vos voyages terminés" />
+          <View style={styles.list}>
+            {past.map((trip) => (
+              <TripRow key={trip.id} trip={trip} onPress={() => openTrip(trip.id)} />
+            ))}
+          </View>
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
+  content: {
+    paddingHorizontal: spacing.xl,
+    gap: spacing.xxl,
+  },
+  header: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: spacing.md,
   },
-  safeArea: {
+  headerText: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    gap: spacing.xs,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  section: {
+    gap: spacing.lg,
   },
-  title: {
-    textAlign: 'center',
+  list: {
+    gap: spacing.md,
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
+  emptyButton: {
     alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+    marginTop: spacing.md,
   },
 });
