@@ -14,9 +14,11 @@ export function SectionHeader({ title, subtitle, action }: Props) {
   return (
     <View style={styles.row}>
       <View style={styles.text}>
-        <AppText variant="title">{title}</AppText>
+        <AppText variant="title" accessibilityRole="header">
+          {title}
+        </AppText>
         {subtitle && (
-          <AppText variant="caption" tone="secondary">
+          <AppText variant="small" tone="secondary">
             {subtitle}
           </AppText>
         )}
@@ -29,12 +31,12 @@ export function SectionHeader({ title, subtitle, action }: Props) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
   },
   text: {
     flex: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
 });

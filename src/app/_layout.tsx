@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
@@ -6,18 +7,19 @@ import { Platform, View } from 'react-native';
 
 import { NoticeBanner } from '@/components/ui/notice-banner';
 import { TripsProvider, useTrips } from '@/context/trips-context';
-import { onCover } from '@/theme/tokens';
+import { fontAssets } from '@/theme/fonts';
+import { fontFamily } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-// Garde l'écran de démarrage affiché jusqu'au chargement des voyages.
+// Garde l'écran de démarrage affiché jusqu'au chargement des polices et des voyages.
 if (Platform.OS !== 'web') void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  return (
-    <TripsProvider>
-      <AppNavigator />
-    </TripsProvider>
-  );
+  // Les polices sont incluses dans l'app : le chargement est quasi immédiat.
+  // En cas d'échec, l'app s'affiche quand même, avec les polices du système.
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+
+  return <TripsProvider>{fontsLoaded || fontError ? <AppNavigator /> : null}</TripsProvider>;
 }
 
 function AppNavigator() {
@@ -42,7 +44,7 @@ function AppNavigator() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
-          headerTitleStyle: { fontWeight: '600' },
+          headerTitleStyle: { fontFamily: fontFamily.semibold },
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: colors.background },
@@ -51,7 +53,13 @@ function AppNavigator() {
         <Stack.Screen name="trip/new" options={{ presentation: 'modal', title: 'Nouveau voyage' }} />
         <Stack.Screen
           name="trip/[id]"
-          options={{ headerTransparent: true, title: '', headerTintColor: onCover.text }}
+          options={{
+            // L'en-tête flotte sur le tableau : sans fond (sinon le fond global ci-dessus s'applique).
+            headerTransparent: true,
+            headerStyle: { backgroundColor: 'transparent' },
+            title: '',
+            headerTintColor: colors.boardText,
+          }}
         />
         <Stack.Screen name="trip/[id]/activity" options={{ presentation: 'modal', title: 'Nouvelle activité' }} />
       </Stack>

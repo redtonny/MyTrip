@@ -77,6 +77,12 @@ export function dayParts(iso: string): { weekday: string; day: string; month: st
   return { weekday: WEEKDAYS_SHORT[d.getDay()], day: String(d.getDate()), month: MONTHS_SHORT[d.getMonth()] };
 }
 
+/** « 9 janv. » : la forme courte des champs du tableau. */
+export function formatShortDate(iso: string): string {
+  const d = parseISODate(iso);
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+}
+
 /** « 12 mars 2027 » */
 export function formatLongDate(iso: string): string {
   const d = parseISODate(iso);
@@ -91,13 +97,22 @@ export function tripStatus(start: string, end: string, today = todayISO()): Trip
   return 'past';
 }
 
-/** « Dans 12 jours », « Demain », « En cours », « Terminé ». */
-export function countdownLabel(start: string, end: string): string {
-  const status = tripStatus(start, end);
-  if (status === 'ongoing') return 'En cours';
+/** Statut affiché sur le tableau : « Départ dans 12 jours », « En cours, jour 3 sur 5 », « Terminé le 13 janvier 2027 ». */
+export function departureLabel(start: string, end: string, today = todayISO()): string {
+  const status = tripStatus(start, end, today);
+  if (status === 'past') return `Terminé le ${formatLongDate(end)}`;
+  if (status === 'ongoing') return `En cours, jour ${daysBetween(start, today) + 1} sur ${daysBetween(start, end) + 1}`;
+  const days = daysBetween(today, start);
+  return days === 1 ? 'Départ demain' : `Départ dans ${days} jours`;
+}
+
+/** Statut court d'une ligne du tableau : « J-45 », « Demain », « En cours », « Terminé ». */
+export function departureShort(start: string, end: string, today = todayISO()): string {
+  const status = tripStatus(start, end, today);
   if (status === 'past') return 'Terminé';
-  const days = daysBetween(todayISO(), start);
-  return days === 1 ? 'Demain' : `Dans ${days} jours`;
+  if (status === 'ongoing') return 'En cours';
+  const days = daysBetween(today, start);
+  return days === 1 ? 'Demain' : `J-${days}`;
 }
 
 export function durationLabel(start: string, end: string): string {

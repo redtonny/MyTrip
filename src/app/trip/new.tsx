@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
 
-import { FeaturedTripCard } from '@/components/trips/featured-trip-card';
+import { FeaturedDeparture } from '@/components/board/featured-departure';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
@@ -36,8 +36,6 @@ export default function NewTripScreen() {
   const input = { destination, country, startDate, endDate, color };
   // Les erreurs s'affichent après le premier essai, puis se mettent à jour pendant la saisie.
   const errors: TripErrors = submitted ? validateTrip(input, trips) : {};
-  const days = daysBetween(startDate, endDate) + 1;
-  const nights = days - 1;
 
   function changeStartDate(iso: string) {
     // Le retour ne peut pas être avant le départ : on le décale en gardant la durée.
@@ -76,21 +74,23 @@ export default function NewTripScreen() {
           />
         </>
       }>
-      <FeaturedTripCard
-        destination={destination.trim()}
-        country={country.trim() || undefined}
-        startDate={startDate}
-        endDate={endDate}
-        color={color}
-        activityCount={0}
-        doneCount={0}
-        overline="Aperçu"
-      />
+      {/* Aperçu : le voyage tel qu'il s'affichera sur le tableau des départs. */}
+      <View
+        style={[
+          styles.preview,
+          { backgroundColor: colors.board, borderColor: colors.boardBorder, borderBottomColor: color },
+        ]}>
+        <FeaturedDeparture
+          destination={destination}
+          country={country.trim() || undefined}
+          startDate={startDate}
+          endDate={endDate}
+        />
+      </View>
 
       <View style={styles.group}>
         <TextField
           label="Destination"
-          icon="location"
           value={destination}
           onChangeText={setDestination}
           placeholder="Ex. : Lisbonne"
@@ -105,7 +105,6 @@ export default function NewTripScreen() {
         <TextField
           ref={countryRef}
           label="Pays (facultatif)"
-          icon="globe"
           value={country}
           onChangeText={setCountry}
           placeholder="Ex. : Portugal"
@@ -117,17 +116,14 @@ export default function NewTripScreen() {
         />
       </View>
 
-      <GroupedSection
-        label="Dates"
-        error={errors.dates}
-        footer={days > 0 ? `${days} jour${days > 1 ? 's' : ''} · ${nights} nuit${nights > 1 ? 's' : ''}` : undefined}>
+      <GroupedSection label="Dates" error={errors.dates}>
         <DateField label="Départ" icon="plane" value={startDate} onChange={changeStartDate} minimumDate={todayISO()} />
         <DateField label="Retour" icon="landing" value={endDate} onChange={setEndDate} minimumDate={startDate} />
       </GroupedSection>
 
-      <View style={styles.group}>
-        <AppText variant="caption" tone="secondary" style={styles.label}>
-          Couleur de couverture
+      <View style={styles.colors}>
+        <AppText variant="label" tone="secondary">
+          Couleur du voyage
         </AppText>
         <View style={styles.swatches} accessibilityRole="radiogroup">
           {tripColors.map((c) => {
@@ -143,9 +139,9 @@ export default function NewTripScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 accessibilityLabel={tripColorNames[c] ?? c}
-                style={[styles.swatchRing, { borderColor: selected ? c : 'transparent' }]}>
+                style={[styles.swatchRing, { borderColor: selected ? colors.focus : 'transparent' }]}>
                 <View style={[styles.swatch, { backgroundColor: c }]}>
-                  {selected && <Icon name="check" size={16} color={colors.onAccent} />}
+                  {selected && <Icon name="check" size={16} color={colors.onTripColor} />}
                 </View>
               </Pressable>
             );
@@ -157,12 +153,19 @@ export default function NewTripScreen() {
 }
 
 const styles = StyleSheet.create({
+  preview: {
+    padding: spacing.lg,
+    borderRadius: radius.panel,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: spacing.sm - spacing.xxs,
+    overflow: 'hidden',
+  },
   group: {
     gap: spacing.lg,
   },
-  label: {
-    marginLeft: spacing.xxs,
-    marginBottom: -spacing.sm,
+  colors: {
+    gap: spacing.sm,
   },
   swatches: {
     flexDirection: 'row',
@@ -170,14 +173,16 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   swatchRing: {
-    padding: 3,
-    borderRadius: radius.pill,
+    padding: spacing.xxs,
+    borderRadius: radius.control + spacing.xs,
+    borderCurve: 'continuous',
     borderWidth: 2,
   },
   swatch: {
     width: 40,
     height: 40,
-    borderRadius: radius.pill,
+    borderRadius: radius.control,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -18,8 +18,8 @@ export function LoadingView({ message = 'Chargement de vos voyages…' }: Props)
       accessibilityRole="progressbar"
       accessibilityLabel={message}
       accessibilityState={{ busy: true }}>
-      <ActivityIndicator size="large" color={colors.accent} />
-      <AppText variant="callout" tone="secondary">
+      <ActivityIndicator size="large" color={colors.text} />
+      <AppText variant="bodyStrong" tone="secondary">
         {message}
       </AppText>
     </View>

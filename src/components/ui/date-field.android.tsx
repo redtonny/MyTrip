@@ -5,7 +5,6 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { dateFieldStyles as styles, type DateFieldProps } from '@/components/ui/date-field-shared';
 import { Icon } from '@/components/ui/icon';
-import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { formatLongDate, parseISODate, toISODate } from '@/utils/dates';
 
@@ -25,19 +24,17 @@ export function DateField({ label, value, onChange, minimumDate, icon = 'calenda
         style={styles.row}>
         <View style={styles.label}>
           <Icon name={icon} size={18} color={colors.textTertiary} />
-          <AppText variant="callout">{label}</AppText>
+          <AppText variant="bodyStrong">{label}</AppText>
         </View>
-        <View style={[pill, { backgroundColor: colors.accentSoft }]}>
-          <AppText variant="callout" tone="accent">
-            {formatLongDate(value)}
-          </AppText>
+        <View style={[styles.pill, { backgroundColor: colors.surfaceMuted }]}>
+          <AppText variant="bodyStrong">{formatLongDate(value)}</AppText>
         </View>
       </Pressable>
       {open && (
         <DateTimePicker
           value={parseISODate(value)}
           mode="date"
-          accentColor={colors.accent}
+          accentColor={colors.focus}
           minimumDate={minimumDate ? parseISODate(minimumDate) : undefined}
           positiveButton={{ label: 'OK' }}
           negativeButton={{ label: 'Annuler' }}
@@ -51,5 +48,3 @@ export function DateField({ label, value, onChange, minimumDate, icon = 'calenda
     </View>
   );
 }
-
-const pill = { borderRadius: radius.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs + 2 } as const;

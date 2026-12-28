@@ -1,48 +1,50 @@
 import { useState, type Ref } from 'react';
-import { StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps, type TextStyle } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { Icon, type IconName } from '@/components/ui/icon';
 import { radius, sizes, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
+// Web : pas de contour du navigateur, l'anneau du champ indique déjà le focus.
+// React Native Web accepte « none », que les types de React Native ne prévoient pas.
+const noBrowserOutline = { outlineStyle: 'none' } as unknown as TextStyle;
+
 type Props = TextInputProps & {
   label: string;
-  icon?: IconName;
   hint?: string;
   error?: string;
   ref?: Ref<TextInputInstance>;
 };
 
-/** Champ de saisie : libellé, icône, état « focus », aide et message d'erreur. */
-export function TextField({ label, icon, hint, error, style, multiline, onFocus, onBlur, ref, ...rest }: Props) {
+/** Champ de saisie : libellé, état « focus », aide et message d'erreur. */
+export function TextField({ label, hint, error, style, multiline, onFocus, onBlur, ref, ...rest }: Props) {
   const colors = useTheme();
   const [focused, setFocused] = useState(false);
 
-  const borderColor = error ? colors.danger : focused ? colors.accent : colors.border;
+  const ringColor = error ? colors.danger : focused ? colors.focus : null;
 
   return (
     <View style={styles.wrapper}>
-      <AppText variant="caption" tone="secondary" style={styles.label}>
+      <AppText variant="label" tone="secondary">
         {label}
       </AppText>
       <View
         style={[
           styles.box,
           multiline && styles.boxMultiline,
-          { backgroundColor: colors.surface, borderColor, borderWidth: focused || error ? 1.5 : 1 },
+          {
+            backgroundColor: colors.surface,
+            borderColor: ringColor ?? colors.border,
+            // Anneau extérieur : le bord s'épaissit sans décaler la mise en page.
+            boxShadow: ringColor ? `0 0 0 1px ${ringColor}` : undefined,
+          },
         ]}>
-        {icon && (
-          <View style={multiline && styles.iconTop}>
-            <Icon name={icon} size={18} color={focused ? colors.accent : colors.textTertiary} />
-          </View>
-        )}
         <TextInput
           ref={ref}
           multiline={multiline}
           placeholderTextColor={colors.textTertiary}
-          selectionColor={colors.accent}
-          cursorColor={colors.accent}
+          selectionColor={colors.focus}
+          cursorColor={colors.focus}
           accessibilityLabel={label}
           onFocus={(e) => {
             setFocused(true);
@@ -52,18 +54,25 @@ export function TextField({ label, icon, hint, error, style, multiline, onFocus,
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, typography.body, multiline && styles.inputMultiline, { color: colors.text }, style]}
+          style={[
+            styles.input,
+            typography.body,
+            multiline && styles.inputMultiline,
+            Platform.OS === 'web' && noBrowserOutline,
+            { color: colors.text },
+            style,
+          ]}
           {...rest}
         />
       </View>
       {error ? (
-        <View style={styles.message} accessibilityLiveRegion="polite">
-          <AppText variant="caption" tone="danger">
+        <View accessibilityLiveRegion="polite">
+          <AppText variant="small" tone="danger">
             {error}
           </AppText>
         </View>
       ) : hint ? (
-        <AppText variant="caption" tone="tertiary">
+        <AppText variant="small" tone="secondary">
           {hint}
         </AppText>
       ) : null}
@@ -75,24 +84,18 @@ const styles = StyleSheet.create({
   wrapper: {
     gap: spacing.sm,
   },
-  label: {
-    marginLeft: spacing.xxs,
-  },
   box: {
     minHeight: sizes.control,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    borderRadius: radius.md,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
+    borderWidth: 1,
     paddingHorizontal: spacing.lg,
   },
   boxMultiline: {
     alignItems: 'flex-start',
     paddingVertical: spacing.md,
-  },
-  iconTop: {
-    paddingTop: spacing.xxs,
   },
   input: {
     flex: 1,
@@ -102,9 +105,5 @@ const styles = StyleSheet.create({
     minHeight: 88,
     paddingVertical: 0,
     textAlignVertical: 'top',
-  },
-  message: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
 });

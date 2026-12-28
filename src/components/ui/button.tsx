@@ -5,7 +5,11 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { radius, sizes, spacing, type ThemeColors } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+/**
+ * `primary` : jaune et encre, comme un panneau de direction (l'action principale).
+ * `secondary` : discret, pour les actions de repli.
+ */
+type Variant = 'primary' | 'secondary';
 type Size = 'sm' | 'md';
 
 type Props = {
@@ -17,7 +21,7 @@ type Props = {
   disabled?: boolean;
   /** Affiche un indicateur d'activité et bloque le bouton (ex. : enregistrement en cours). */
   loading?: boolean;
-  /** Libellé lu par les lecteurs d'écran pendant le chargement. */
+  /** Libellé affiché et lu par les lecteurs d'écran pendant le chargement. */
   loadingLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
@@ -25,13 +29,9 @@ type Props = {
 function variantColors(colors: ThemeColors, variant: Variant) {
   switch (variant) {
     case 'primary':
-      return { background: colors.accent, pressed: colors.accentPressed, foreground: colors.onAccent };
+      return { background: colors.action, pressed: colors.actionPressed, foreground: colors.onAction };
     case 'secondary':
       return { background: colors.surfaceMuted, pressed: colors.border, foreground: colors.text };
-    case 'ghost':
-      return { background: 'transparent', pressed: colors.accentSoft, foreground: colors.accent };
-    case 'destructive':
-      return { background: colors.dangerSoft, pressed: colors.border, foreground: colors.danger };
   }
 }
 
@@ -71,7 +71,7 @@ export function Button({
         ) : (
           icon && <Icon name={icon} size={isSmall ? 15 : 18} color={tone.foreground} />
         )}
-        <AppText variant={isSmall ? 'callout' : 'headline'} style={{ color: tone.foreground }}>
+        <AppText variant={isSmall ? 'buttonSmall' : 'button'} style={{ color: tone.foreground }}>
           {loading ? loadingLabel : label}
         </AppText>
       </View>
@@ -84,16 +84,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    borderRadius: radius.control,
     borderCurve: 'continuous',
   },
   medium: {
     minHeight: sizes.buttonMd,
-    borderRadius: radius.md,
     paddingHorizontal: spacing.xl,
   },
   small: {
     minHeight: sizes.buttonSm,
-    borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
   },
   content: {

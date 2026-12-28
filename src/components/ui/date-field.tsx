@@ -17,14 +17,14 @@ export function DateField({ label, value, onChange, minimumDate, icon = 'calenda
     <View style={styles.row}>
       <View style={styles.label}>
         <Icon name={icon} size={18} color={colors.textTertiary} />
-        <AppText variant="callout">{label}</AppText>
+        <AppText variant="bodyStrong">{label}</AppText>
       </View>
       <DateTimePicker
         value={parseISODate(value)}
         mode="date"
         display="compact"
         locale="fr_FR"
-        accentColor={colors.accent}
+        accentColor={colors.focus}
         minimumDate={minimumDate ? parseISODate(minimumDate) : undefined}
         onValueChange={(_, date) => onChange(toISODate(date))}
       />

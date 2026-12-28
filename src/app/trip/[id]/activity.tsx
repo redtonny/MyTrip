@@ -2,17 +2,17 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
-import { EmptyState } from '@/components/trips/empty-state';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FormError } from '@/components/ui/form-error';
 import { FormScreen } from '@/components/ui/form-screen';
 import { LoadingView } from '@/components/ui/loading-view';
 import { TextField } from '@/components/ui/text-field';
 import { useTrip, useTrips } from '@/context/trips-context';
-import { radius, spacing } from '@/theme/tokens';
+import { lineColor, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { dayParts, formatFullDay, listDays, todayISO } from '@/utils/dates';
+import { dayParts, formatDateRange, formatFullDay, listDays, todayISO } from '@/utils/dates';
 import { successFeedback, tapFeedback } from '@/utils/haptics';
 import { hasErrors, LIMITS, validateActivity, type ActivityErrors } from '@/utils/validation';
 
@@ -42,8 +42,6 @@ export default function NewActivityScreen() {
     return (
       <View style={[styles.missing, { backgroundColor: colors.background }]}>
         <EmptyState
-          appearance="plain"
-          icon="location"
           title="Voyage introuvable"
           message="Ce voyage a peut-être été supprimé."
           action={<Button label="Retour" variant="secondary" onPress={() => router.back()} />}
@@ -55,6 +53,7 @@ export default function NewActivityScreen() {
   const input = { title, note, date: selectedDay ?? '' };
   // Les erreurs s'affichent après le premier essai, puis se mettent à jour pendant la saisie.
   const errors: ActivityErrors = submitted ? validateActivity(input, trip) : {};
+  const selectedIndex = selectedDay ? days.indexOf(selectedDay) : -1;
 
   async function handleAdd() {
     if (!trip) return;
@@ -82,18 +81,21 @@ export default function NewActivityScreen() {
           <Button label="Ajouter l’activité" icon="add" onPress={handleAdd} loading={saving} disabled={status !== 'ready'} />
         </>
       }>
-      <View style={styles.intro}>
-        <AppText variant="overline" tone="accent">
-          {trip.destination}
-        </AppText>
-        <AppText variant="title" accessibilityRole="header">
-          Qu’allez-vous faire ?
-        </AppText>
+      {/* Le voyage concerné, avec la couleur de sa ligne. */}
+      <View style={styles.context}>
+        <View style={[styles.tab, { backgroundColor: lineColor(trip.color) }]} />
+        <View style={styles.grow}>
+          <AppText variant="heading" numberOfLines={1}>
+            {trip.destination}
+          </AppText>
+          <AppText variant="small" tone="secondary">
+            {formatDateRange(trip.startDate, trip.endDate)}
+          </AppText>
+        </View>
       </View>
 
       <TextField
         label="Activité"
-        icon="done"
         value={title}
         onChangeText={setTitle}
         placeholder="Ex. : Visite du musée"
@@ -107,11 +109,12 @@ export default function NewActivityScreen() {
 
       <View style={styles.group}>
         <View style={styles.dayLabel}>
-          <AppText variant="caption" tone="secondary">
+          <AppText variant="label" tone="secondary">
             Jour
           </AppText>
           {selectedDay && (
-            <AppText variant="caption" tone="accent">
+            <AppText variant="label" numberOfLines={1} style={styles.shrink}>
+              {selectedIndex >= 0 ? `Jour ${selectedIndex + 1}, ` : ''}
               {formatFullDay(selectedDay)}
             </AppText>
           )}
@@ -136,20 +139,21 @@ export default function NewActivityScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 accessibilityLabel={`Jour ${index + 1}, ${formatFullDay(d)}`}
-                style={[
+                style={({ pressed }) => [
                   styles.chip,
                   {
-                    backgroundColor: selected ? colors.accent : colors.surface,
-                    borderColor: selected ? colors.accent : colors.border,
+                    // Sélectionné : encre et jaune, comme un panneau « vous êtes ici ».
+                    backgroundColor: selected ? colors.board : pressed ? colors.surfaceMuted : colors.surface,
+                    borderColor: selected ? colors.board : colors.border,
                   },
                 ]}>
-                <AppText variant="caption" style={{ color: selected ? colors.onAccent : colors.textSecondary }}>
+                <AppText variant="small" tone={selected ? 'boardMuted' : 'secondary'}>
                   {parts.weekday}
                 </AppText>
-                <AppText variant="title" style={{ color: selected ? colors.onAccent : colors.text }}>
+                <AppText variant="title" tone={selected ? 'boardAccent' : 'primary'}>
                   {parts.day}
                 </AppText>
-                <AppText variant="caption" style={{ color: selected ? colors.onAccent : colors.textTertiary }}>
+                <AppText variant="small" tone={selected ? 'boardMuted' : 'tertiary'}>
                   {parts.month}
                 </AppText>
               </Pressable>
@@ -157,7 +161,7 @@ export default function NewActivityScreen() {
           })}
         </ScrollView>
         {errors.date && (
-          <AppText variant="caption" tone="danger" style={styles.dayError} accessibilityLiveRegion="polite">
+          <AppText variant="small" tone="danger" accessibilityLiveRegion="polite">
             {errors.date}
           </AppText>
         )}
@@ -166,7 +170,6 @@ export default function NewActivityScreen() {
       <TextField
         ref={noteRef}
         label="Note (facultatif)"
-        icon="note"
         value={note}
         onChangeText={setNote}
         placeholder="Horaires, adresse, réservation…"
@@ -183,10 +186,20 @@ const styles = StyleSheet.create({
   missing: {
     flex: 1,
     justifyContent: 'center',
-    padding: spacing.xl,
+    padding: spacing.lg,
   },
-  intro: {
-    gap: spacing.xs,
+  context: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: spacing.md,
+  },
+  tab: {
+    width: spacing.xs,
+    borderRadius: spacing.xxs,
+  },
+  grow: {
+    flex: 1,
+    gap: spacing.xxs,
   },
   group: {
     gap: spacing.sm,
@@ -194,24 +207,24 @@ const styles = StyleSheet.create({
   dayLabel: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginHorizontal: spacing.xxs,
+    gap: spacing.md,
   },
-  dayError: {
-    marginHorizontal: spacing.xxs,
+  shrink: {
+    flexShrink: 1,
   },
   chipsScroll: {
-    marginHorizontal: -spacing.xl,
+    marginHorizontal: -spacing.lg,
   },
   chips: {
     gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
   chip: {
-    width: 64,
+    width: 60,
     alignItems: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     borderWidth: 1,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
   },
 });

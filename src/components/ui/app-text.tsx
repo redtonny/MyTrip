@@ -1,13 +1,22 @@
 import { Text, type TextProps } from 'react-native';
 
-import { onCover, typography, type TypographyVariant } from '@/theme/tokens';
+import { typography, type TypographyVariant } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'inverse' | 'danger';
+export type TextTone =
+  | 'primary'
+  | 'secondary'
+  | 'tertiary'
+  | 'danger'
+  | 'success'
+  /** Sur le tableau des départs : blanc, gris atténué, jaune. */
+  | 'board'
+  | 'boardMuted'
+  | 'boardAccent';
 
 type Props = TextProps & {
   variant?: TypographyVariant;
-  tone?: Tone;
+  tone?: TextTone;
 };
 
 /** Texte du design system : une taille (variant) et une couleur (tone). */
@@ -17,9 +26,11 @@ export function AppText({ variant = 'body', tone = 'primary', style, ...rest }: 
     primary: colors.text,
     secondary: colors.textSecondary,
     tertiary: colors.textTertiary,
-    accent: colors.accent,
-    inverse: onCover.text,
     danger: colors.danger,
+    success: colors.success,
+    board: colors.boardText,
+    boardMuted: colors.boardMuted,
+    boardAccent: colors.boardAccent,
   }[tone];
 
   return <Text style={[typography[variant], { color }, style]} {...rest} />;

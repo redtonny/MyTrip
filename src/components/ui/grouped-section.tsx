@@ -21,26 +21,28 @@ export function GroupedSection({ label, footer, error, children }: Props) {
   return (
     <View style={styles.wrapper}>
       {label && (
-        <AppText variant="caption" tone="secondary" style={styles.label}>
+        <AppText variant="label" tone="secondary">
           {label}
         </AppText>
       )}
       <View style={[styles.group, { backgroundColor: colors.surface, borderColor: error ? colors.danger : colors.border }]}>
         {rows.map((row, index) => (
           <Fragment key={index}>
-            {index > 0 && <View style={[styles.separator, { backgroundColor: colors.separator }]} />}
+            {index > 0 && (
+              <View style={[styles.separator, { backgroundColor: colors.separator }]} />
+            )}
             {row}
           </Fragment>
         ))}
       </View>
       {error ? (
         <View accessibilityLiveRegion="polite">
-          <AppText variant="caption" tone="danger" style={styles.label}>
+          <AppText variant="small" tone="danger">
             {error}
           </AppText>
         </View>
       ) : footer ? (
-        <AppText variant="caption" tone="tertiary" style={styles.label}>
+        <AppText variant="small" tone="secondary">
           {footer}
         </AppText>
       ) : null}
@@ -52,11 +54,8 @@ const styles = StyleSheet.create({
   wrapper: {
     gap: spacing.sm,
   },
-  label: {
-    marginLeft: spacing.xxs,
-  },
   group: {
-    borderRadius: radius.md,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     borderWidth: 1,
     overflow: 'hidden',

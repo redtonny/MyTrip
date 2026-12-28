@@ -15,7 +15,7 @@ export function DateField({ label, value, onChange, minimumDate, icon = 'calenda
     <View style={styles.row}>
       <View style={styles.label}>
         <Icon name={icon} size={18} color={colors.textTertiary} />
-        <AppText variant="callout">{label}</AppText>
+        <AppText variant="bodyStrong">{label}</AppText>
       </View>
       {createElement('input', {
         type: 'date',
@@ -27,13 +27,12 @@ export function DateField({ label, value, onChange, minimumDate, icon = 'calenda
         },
         style: {
           border: 'none',
-          borderRadius: radius.sm,
-          padding: `${spacing.xs + 2}px ${spacing.md}px`,
-          background: colors.accentSoft,
-          color: colors.accent,
-          fontSize: typography.callout.fontSize,
-          fontWeight: typography.callout.fontWeight,
-          fontFamily: 'inherit',
+          borderRadius: radius.control,
+          padding: `${spacing.xs + spacing.xxs}px ${spacing.md}px`,
+          background: colors.surfaceMuted,
+          color: colors.text,
+          fontFamily: typography.bodyStrong.fontFamily,
+          fontSize: typography.bodyStrong.fontSize,
           colorScheme: 'light dark',
         },
       })}

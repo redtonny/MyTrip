@@ -15,7 +15,7 @@ export function FormError({ message }: { message: string }) {
       accessibilityLiveRegion="assertive"
       style={[styles.box, { backgroundColor: colors.dangerSoft }]}>
       <Icon name="close" size={14} color={colors.danger} />
-      <AppText variant="caption" tone="danger" style={styles.text}>
+      <AppText variant="small" tone="danger" style={styles.text}>
         {message}
       </AppText>
     </View>
@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.control,
     borderCurve: 'continuous',
     marginBottom: spacing.md,
   },
