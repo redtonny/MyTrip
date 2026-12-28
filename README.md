@@ -1,46 +1,75 @@
-# Welcome to your Expo app 👋
+# PocketTrip
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Une application mobile pour préparer ses voyages : la destination, les dates, puis le programme jour par jour.
 
-## Get started
+L'accueil ressemble à un tableau des départs d'aéroport. Le prochain voyage s'affiche en grandes palettes qui tournent à l'ouverture, les suivants en lignes, avec le compte à rebours (« J-45 »).
 
-1. Install dependencies
+## Fonctionnalités
+
+- Créer un voyage : destination, pays, dates de départ et de retour, couleur.
+- Voir le détail d'un voyage : départ, retour, durée et programme.
+- Ajouter une activité à un jour du voyage, avec une note.
+- Cocher une activité faite, ou la supprimer.
+- Supprimer un voyage.
+- Mode clair et mode sombre, selon le réglage du téléphone.
+
+Les données restent sur le téléphone : pas de compte, pas de serveur, et l'application fonctionne hors connexion.
+
+## Technologies
+
+- [Expo](https://expo.dev) (SDK 58) et React Native, en TypeScript.
+- [Expo Router](https://docs.expo.dev/router/introduction) pour la navigation : chaque fichier de `src/app` est un écran.
+- `expo-sqlite` pour enregistrer les voyages sur iOS et Android, `localStorage` sur le web.
+- La police [Barlow](https://fonts.google.com/specimen/Barlow), inspirée de la signalisation routière.
+
+L'application fonctionne dans **Expo Go**, sans compte payant ni build natif.
+
+## Lancer l'application
+
+Il faut [Node.js](https://nodejs.org) sur l'ordinateur et l'application **Expo Go** sur le téléphone ([iOS](https://apps.apple.com/app/expo-go/id982107779) ou [Android](https://play.google.com/store/apps/details?id=host.exp.exponent)).
+
+1. Installer les dépendances :
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Démarrer le serveur de développement :
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+3. Scanner le QR code affiché dans le terminal : avec l'appareil photo sur iPhone, avec Expo Go sur Android. Le téléphone et l'ordinateur doivent être sur le même réseau Wi-Fi.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Pour l'ouvrir dans le navigateur, appuyez sur `w` dans le terminal.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Vérifier le code
 
-### Other setup steps
+```bash
+npx tsc --noEmit   # vérification des types
+npx expo lint      # règles de style et erreurs courantes
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Organisation du projet
 
-## Learn more
+```
+src/
+  app/          Les écrans (un fichier = une route)
+    index.tsx          Accueil : le tableau des départs
+    trip/new.tsx       Nouveau voyage
+    trip/[id].tsx      Détail d'un voyage
+    trip/[id]/activity.tsx   Nouvelle activité
+  components/
+    board/      Le tableau des départs et ses palettes
+    trips/      Le programme (itinéraire) et les activités
+    ui/         Boutons, champs, sélecteurs de date, bandeaux…
+  context/      Chargement et enregistrement des voyages
+  storage/      Lecture et écriture sur l'appareil
+  theme/        Couleurs, polices, espacements (le design system)
+  utils/        Dates, validation, textes, confirmations
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Licence
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Le projet part du modèle `create-expo-app`, publié sous licence MIT (voir [LICENSE](LICENSE)).
