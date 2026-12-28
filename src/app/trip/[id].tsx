@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { GroupedSection } from '@/components/ui/grouped-section';
 import { Icon } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
+import { LoadingView } from '@/components/ui/loading-view';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { SectionHeader } from '@/components/ui/section-header';
 import { useTrip, useTrips } from '@/context/trips-context';
@@ -27,7 +28,19 @@ export default function TripDetailsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const trip = useTrip(id);
-  const { deleteTrip, toggleActivity, deleteActivity } = useTrips();
+  const { status, deleteTrip, toggleActivity, deleteActivity } = useTrips();
+
+  // Retour à l'accueil, même si l'écran a été ouvert directement (sans historique).
+  const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  if (status === 'loading') {
+    return (
+      <>
+        <Stack.Screen options={{ headerTintColor: colors.text }} />
+        <LoadingView message="Chargement du voyage…" />
+      </>
+    );
+  }
 
   if (!trip) {
     return (
@@ -38,7 +51,7 @@ export default function TripDetailsScreen() {
           icon="location"
           title="Voyage introuvable"
           message="Ce voyage a peut-être été supprimé."
-          action={<Button label="Retour à l’accueil" variant="secondary" onPress={() => router.back()} />}
+          action={<Button label="Retour à l’accueil" variant="secondary" onPress={goHome} />}
         />
       </View>
     );
@@ -55,11 +68,13 @@ export default function TripDetailsScreen() {
   const handleDeleteTrip = () =>
     confirmAction(
       'Supprimer ce voyage ?',
-      `${trip.destination} et ses ${total} activité${total > 1 ? 's' : ''} seront définitivement supprimés.`,
+      total > 0
+        ? `${trip.destination} et ${total > 1 ? `ses ${total} activités seront définitivement supprimés` : 'son activité seront définitivement supprimés'}.`
+        : `${trip.destination} sera définitivement supprimé.`,
       'Supprimer',
       () => {
-        router.back();
-        deleteTrip(trip.id);
+        goHome();
+        void deleteTrip(trip.id);
       },
     );
 
@@ -188,11 +203,14 @@ export default function TripDetailsScreen() {
                           activity={activity}
                           onToggle={() => {
                             tapFeedback();
-                            toggleActivity(trip.id, activity.id);
+                            void toggleActivity(trip.id, activity.id);
                           }}
                           onDelete={() =>
-                            confirmAction('Supprimer cette activité ?', activity.title, 'Supprimer', () =>
-                              deleteActivity(trip.id, activity.id),
+                            confirmAction(
+                              'Supprimer cette activité ?',
+                              `« ${activity.title} » sera définitivement supprimée.`,
+                              'Supprimer',
+                              () => void deleteActivity(trip.id, activity.id),
                             )
                           }
                         />

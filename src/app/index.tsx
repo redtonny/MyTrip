@@ -9,6 +9,7 @@ import { TripRow } from '@/components/trips/trip-row';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
+import { LoadingView } from '@/components/ui/loading-view';
 import { SectionHeader } from '@/components/ui/section-header';
 import { useTrips } from '@/context/trips-context';
 import { spacing } from '@/theme/tokens';
@@ -20,7 +21,7 @@ export default function HomeScreen() {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { trips } = useTrips();
+  const { trips, status, loadError, reload } = useTrips();
 
   const byStartDate = (a: Trip, b: Trip) => a.startDate.localeCompare(b.startDate);
   const upcoming = trips.filter((t) => tripStatus(t.startDate, t.endDate) !== 'past').sort(byStartDate);
@@ -29,6 +30,22 @@ export default function HomeScreen() {
 
   const openTrip = (id: string) => router.push({ pathname: '/trip/[id]', params: { id } });
   const createTrip = () => router.push('/trip/new');
+
+  if (status === 'loading') return <LoadingView />;
+
+  if (status === 'error') {
+    return (
+      <View style={[styles.centered, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+        <EmptyState
+          appearance="plain"
+          icon="close"
+          title="Chargement impossible"
+          message={loadError ?? 'Vos voyages n’ont pas pu être lus.'}
+          action={<Button label="Réessayer" onPress={reload} />}
+        />
+      </View>
+    );
+  }
 
   return (
     <ScrollView
@@ -115,6 +132,11 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
   content: {
     paddingHorizontal: spacing.xl,
     gap: spacing.xxxl,

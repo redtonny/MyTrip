@@ -8,11 +8,13 @@ import { useTheme } from '@/theme/use-theme';
 type Props = {
   label?: string;
   footer?: string;
+  /** Message d'erreur affiché sous le groupe (remplace `footer`). */
+  error?: string;
   children: ReactNode;
 };
 
 /** Groupe de lignes sur une même surface, séparées par un trait fin (style « réglages »). */
-export function GroupedSection({ label, footer, children }: Props) {
+export function GroupedSection({ label, footer, error, children }: Props) {
   const colors = useTheme();
   const rows = Children.toArray(children);
 
@@ -23,7 +25,7 @@ export function GroupedSection({ label, footer, children }: Props) {
           {label}
         </AppText>
       )}
-      <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.group, { backgroundColor: colors.surface, borderColor: error ? colors.danger : colors.border }]}>
         {rows.map((row, index) => (
           <Fragment key={index}>
             {index > 0 && <View style={[styles.separator, { backgroundColor: colors.separator }]} />}
@@ -31,11 +33,17 @@ export function GroupedSection({ label, footer, children }: Props) {
           </Fragment>
         ))}
       </View>
-      {footer && (
+      {error ? (
+        <View accessibilityLiveRegion="polite">
+          <AppText variant="caption" tone="danger" style={styles.label}>
+            {error}
+          </AppText>
+        </View>
+      ) : footer ? (
         <AppText variant="caption" tone="tertiary" style={styles.label}>
           {footer}
         </AppText>
-      )}
+      ) : null}
     </View>
   );
 }

@@ -5,20 +5,23 @@ import { Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 
 import { EmptyState } from '@/components/trips/empty-state';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { FormError } from '@/components/ui/form-error';
 import { FormScreen } from '@/components/ui/form-screen';
+import { LoadingView } from '@/components/ui/loading-view';
 import { TextField } from '@/components/ui/text-field';
 import { useTrip, useTrips } from '@/context/trips-context';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { dayParts, formatFullDay, listDays, todayISO } from '@/utils/dates';
 import { successFeedback, tapFeedback } from '@/utils/haptics';
+import { hasErrors, LIMITS, validateActivity, type ActivityErrors } from '@/utils/validation';
 
 export default function NewActivityScreen() {
   const { id, day } = useLocalSearchParams<{ id: string; day?: string }>();
   const colors = useTheme();
   const router = useRouter();
   const trip = useTrip(id);
-  const { addActivity } = useTrips();
+  const { status, addActivity } = useTrips();
   const noteRef = useRef<TextInputInstance>(null);
 
   const days = trip ? listDays(trip.startDate, trip.endDate) : [];
@@ -26,8 +29,14 @@ export default function NewActivityScreen() {
 
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
-  const [selectedDay, setSelectedDay] = useState(initialDay);
+  // Choix de l'utilisateur ; sinon, le jour proposé par défaut (calculé une fois le voyage chargé).
+  const [pickedDay, setPickedDay] = useState<string | undefined>(undefined);
+  const selectedDay = pickedDay ?? initialDay;
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  if (status === 'loading') return <LoadingView />;
 
   if (!trip) {
     return (
@@ -43,18 +52,36 @@ export default function NewActivityScreen() {
     );
   }
 
-  const titleError = submitted && !title.trim() ? 'Donnez un nom à l’activité.' : undefined;
+  const input = { title, note, date: selectedDay ?? '' };
+  // Les erreurs s'affichent après le premier essai, puis se mettent à jour pendant la saisie.
+  const errors: ActivityErrors = submitted ? validateActivity(input, trip) : {};
 
-  function handleAdd() {
+  async function handleAdd() {
+    if (!trip) return;
     setSubmitted(true);
-    if (!trip || !title.trim() || !selectedDay) return;
-    addActivity(trip.id, { title: title.trim(), note: note.trim() || undefined, date: selectedDay });
-    successFeedback();
-    router.back();
+    setSaveError(null);
+    if (hasErrors(validateActivity(input, trip))) return;
+
+    setSaving(true);
+    const result = await addActivity(trip.id, input);
+    setSaving(false);
+
+    if (result.ok) {
+      successFeedback();
+      router.back();
+    } else if (result.message) {
+      setSaveError(result.message);
+    }
   }
 
   return (
-    <FormScreen footer={<Button label="Ajouter l’activité" icon="add" onPress={handleAdd} />}>
+    <FormScreen
+      footer={
+        <>
+          {saveError && <FormError message={saveError} />}
+          <Button label="Ajouter l’activité" icon="add" onPress={handleAdd} loading={saving} disabled={status !== 'ready'} />
+        </>
+      }>
       <View style={styles.intro}>
         <AppText variant="overline" tone="accent">
           {trip.destination}
@@ -71,11 +98,11 @@ export default function NewActivityScreen() {
         onChangeText={setTitle}
         placeholder="Ex. : Visite du musée"
         autoFocus
-        maxLength={80}
+        maxLength={LIMITS.activityTitle.max}
         returnKeyType="next"
         submitBehavior="submit"
         onSubmitEditing={() => noteRef.current?.focus()}
-        error={titleError}
+        error={errors.title}
       />
 
       <View style={styles.group}>
@@ -104,7 +131,7 @@ export default function NewActivityScreen() {
                 key={d}
                 onPress={() => {
                   tapFeedback();
-                  setSelectedDay(d);
+                  setPickedDay(d);
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
@@ -129,6 +156,11 @@ export default function NewActivityScreen() {
             );
           })}
         </ScrollView>
+        {errors.date && (
+          <AppText variant="caption" tone="danger" style={styles.dayError} accessibilityLiveRegion="polite">
+            {errors.date}
+          </AppText>
+        )}
       </View>
 
       <TextField
@@ -139,8 +171,9 @@ export default function NewActivityScreen() {
         onChangeText={setNote}
         placeholder="Horaires, adresse, réservation…"
         multiline
-        maxLength={240}
-        hint={note.length > 180 ? `${240 - note.length} caractères restants` : undefined}
+        maxLength={LIMITS.note.max}
+        error={errors.note}
+        hint={note.length > LIMITS.note.max - 60 ? `${LIMITS.note.max - note.length} caractères restants` : undefined}
       />
     </FormScreen>
   );
@@ -161,6 +194,9 @@ const styles = StyleSheet.create({
   dayLabel: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    marginHorizontal: spacing.xxs,
+  },
+  dayError: {
     marginHorizontal: spacing.xxs,
   },
   chipsScroll: {

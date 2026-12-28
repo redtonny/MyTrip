@@ -6,6 +6,7 @@ import { FeaturedTripCard } from '@/components/trips/featured-trip-card';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
+import { FormError } from '@/components/ui/form-error';
 import { FormScreen } from '@/components/ui/form-screen';
 import { GroupedSection } from '@/components/ui/grouped-section';
 import { Icon } from '@/components/ui/icon';
@@ -15,11 +16,12 @@ import { radius, spacing, tripColorNames, tripColors } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { addDays, daysBetween, todayISO } from '@/utils/dates';
 import { successFeedback, tapFeedback } from '@/utils/haptics';
+import { hasErrors, LIMITS, validateTrip, type TripErrors } from '@/utils/validation';
 
 export default function NewTripScreen() {
   const colors = useTheme();
   const router = useRouter();
-  const { trips, addTrip } = useTrips();
+  const { trips, status, addTrip } = useTrips();
   const countryRef = useRef<TextInputInstance>(null);
 
   const [destination, setDestination] = useState('');
@@ -28,8 +30,12 @@ export default function NewTripScreen() {
   const [endDate, setEndDate] = useState(() => addDays(todayISO(), 11));
   const [color, setColor] = useState<string>(tripColors[trips.length % tripColors.length]);
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const destinationError = submitted && !destination.trim() ? 'Indiquez une destination pour continuer.' : undefined;
+  const input = { destination, country, startDate, endDate, color };
+  // Les erreurs s'affichent après le premier essai, puis se mettent à jour pendant la saisie.
+  const errors: TripErrors = submitted ? validateTrip(input, trips) : {};
   const days = daysBetween(startDate, endDate) + 1;
   const nights = days - 1;
 
@@ -39,22 +45,37 @@ export default function NewTripScreen() {
     setStartDate(iso);
   }
 
-  function handleCreate() {
+  async function handleCreate() {
     setSubmitted(true);
-    if (!destination.trim()) return;
-    addTrip({
-      destination: destination.trim(),
-      country: country.trim() || undefined,
-      startDate,
-      endDate,
-      color,
-    });
-    successFeedback();
-    router.back();
+    setSaveError(null);
+    if (hasErrors(validateTrip(input, trips))) return;
+
+    setSaving(true);
+    const result = await addTrip(input);
+    setSaving(false);
+
+    if (result.ok) {
+      successFeedback();
+      router.back();
+    } else if (result.message) {
+      setSaveError(result.message);
+    }
   }
 
   return (
-    <FormScreen footer={<Button label="Créer le voyage" icon="plane" onPress={handleCreate} />}>
+    <FormScreen
+      footer={
+        <>
+          {saveError && <FormError message={saveError} />}
+          <Button
+            label="Créer le voyage"
+            icon="plane"
+            onPress={handleCreate}
+            loading={saving}
+            disabled={status !== 'ready'}
+          />
+        </>
+      }>
       <FeaturedTripCard
         destination={destination.trim()}
         country={country.trim() || undefined}
@@ -75,11 +96,11 @@ export default function NewTripScreen() {
           placeholder="Ex. : Lisbonne"
           autoCapitalize="words"
           autoCorrect={false}
-          maxLength={40}
+          maxLength={LIMITS.destination.max}
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => countryRef.current?.focus()}
-          error={destinationError}
+          error={errors.destination}
         />
         <TextField
           ref={countryRef}
@@ -90,12 +111,16 @@ export default function NewTripScreen() {
           placeholder="Ex. : Portugal"
           autoCapitalize="words"
           autoCorrect={false}
-          maxLength={40}
+          maxLength={LIMITS.country.max}
           returnKeyType="done"
+          error={errors.country}
         />
       </View>
 
-      <GroupedSection label="Dates" footer={`${days} jour${days > 1 ? 's' : ''} · ${nights} nuit${nights > 1 ? 's' : ''}`}>
+      <GroupedSection
+        label="Dates"
+        error={errors.dates}
+        footer={days > 0 ? `${days} jour${days > 1 ? 's' : ''} · ${nights} nuit${nights > 1 ? 's' : ''}` : undefined}>
         <DateField label="Départ" icon="plane" value={startDate} onChange={changeStartDate} minimumDate={todayISO()} />
         <DateField label="Retour" icon="landing" value={endDate} onChange={setEndDate} minimumDate={startDate} />
       </GroupedSection>

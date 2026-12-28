@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -15,6 +15,10 @@ type Props = {
   size?: Size;
   icon?: IconName;
   disabled?: boolean;
+  /** Affiche un indicateur d'activité et bloque le bouton (ex. : enregistrement en cours). */
+  loading?: boolean;
+  /** Libellé lu par les lecteurs d'écran pendant le chargement. */
+  loadingLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -31,18 +35,29 @@ function variantColors(colors: ThemeColors, variant: Variant) {
   }
 }
 
-export function Button({ label, onPress, variant = 'primary', size = 'md', icon, disabled, style }: Props) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  size = 'md',
+  icon,
+  disabled,
+  loading,
+  loadingLabel = 'Enregistrement…',
+  style,
+}: Props) {
   const colors = useTheme();
   const tone = variantColors(colors, variant);
   const isSmall = size === 'sm';
+  const blocked = disabled || loading;
 
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      disabled={blocked}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityLabel={loading ? loadingLabel : label}
+      accessibilityState={{ disabled: !!blocked, busy: !!loading }}
       android_ripple={{ color: tone.pressed }}
       style={({ pressed }) => [
         styles.base,
@@ -51,9 +66,13 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
         style,
       ]}>
       <View style={styles.content}>
-        {icon && <Icon name={icon} size={isSmall ? 15 : 18} color={tone.foreground} />}
+        {loading ? (
+          <ActivityIndicator size="small" color={tone.foreground} />
+        ) : (
+          icon && <Icon name={icon} size={isSmall ? 15 : 18} color={tone.foreground} />
+        )}
         <AppText variant={isSmall ? 'callout' : 'headline'} style={{ color: tone.foreground }}>
-          {label}
+          {loading ? loadingLabel : label}
         </AppText>
       </View>
     </Pressable>

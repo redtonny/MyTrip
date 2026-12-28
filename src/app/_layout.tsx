@@ -1,15 +1,42 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Platform, View } from 'react-native';
 
-import { TripsProvider } from '@/context/trips-context';
+import { NoticeBanner } from '@/components/ui/notice-banner';
+import { TripsProvider, useTrips } from '@/context/trips-context';
 import { onCover } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-export default function RootLayout() {
-  const colors = useTheme();
+// Garde l'écran de démarrage affiché jusqu'au chargement des voyages.
+if (Platform.OS !== 'web') void SplashScreen.preventAutoHideAsync();
 
+export default function RootLayout() {
   return (
     <TripsProvider>
+      <AppNavigator />
+    </TripsProvider>
+  );
+}
+
+function AppNavigator() {
+  const colors = useTheme();
+  const { status } = useTrips();
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    if (status !== 'loading') {
+      SplashScreen.hide();
+      return;
+    }
+    // Sécurité : si la lecture traîne, on montre l'indicateur de chargement de l'app.
+    const timer = setTimeout(() => SplashScreen.hide(), 3000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="auto" />
       <Stack
         screenOptions={{
@@ -28,6 +55,7 @@ export default function RootLayout() {
         />
         <Stack.Screen name="trip/[id]/activity" options={{ presentation: 'modal', title: 'Nouvelle activité' }} />
       </Stack>
-    </TripsProvider>
+      <NoticeBanner />
+    </View>
   );
 }

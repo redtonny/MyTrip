@@ -30,7 +30,7 @@ export function FeaturedTripCard({
   doneCount,
   overline = 'Prochain départ',
 }: Props) {
-  const days = daysBetween(startDate, endDate) + 1;
+  const days = Math.max(daysBetween(startDate, endDate) + 1, 0);
   const nights = Math.max(days - 1, 0);
 
   return (
@@ -71,7 +71,7 @@ export function FeaturedTripCard({
           <View style={styles.panelRow}>
             <Info label="Dates" value={formatDateRange(startDate, endDate)} grow />
             <View style={[styles.divider, { backgroundColor: onCover.track }]} />
-            <Info label="Durée" value={`${days} j · ${nights} nuit${nights > 1 ? 's' : ''}`} />
+            <Info label="Durée" value={days > 0 ? `${days} j · ${nights} nuit${nights > 1 ? 's' : ''}` : '—'} />
           </View>
           <View style={styles.progress}>
             <ProgressBar
